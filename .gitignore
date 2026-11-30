@@ -6,3 +6,6 @@
 *.json
 *.exe
 /sing-trusttunnel
+
+/target/
+Cargo.lock

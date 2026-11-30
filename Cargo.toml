@@ -1,0 +1,25 @@
+[package]
+name = "sing-trusttunnel"
+version = "0.4.0"
+edition = "2024"
+description = "Pure-Rust Tokio async TrustTunnel client, server, UDP/ICMP mux, and tt:// URL codec over HTTP/2 and HTTP/3 QUIC"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+sing = { git = "https://github.com/hdjfhfjejrjfjs-byte/sing.git", branch = "v5" }
+sing-quic = { git = "https://github.com/hdjfhfjejrjfjs-byte/sing-quic.git", branch = "dev" }
+async-trait = "0.1"
+base64 = "0.22"
+bytes = "1"
+h2 = "0.4"
+hex = "0.4"
+http = "1"
+parking_lot = "0.12"
+quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+thiserror = "2"
+tokio = { version = "1.43", features = ["rt", "net", "sync", "time", "io-util", "macros"] }
+
+[dev-dependencies]
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem"] }
+tokio = { version = "1.43", features = ["full", "test-util"] }
