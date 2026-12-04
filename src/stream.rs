@@ -8,6 +8,7 @@ use bytes::{Buf, Bytes, BytesMut};
 use sing::{AsyncStream, Socksaddr};
 use sing_quic::codec::append_varint;
 use sing_quic::h3_lite::H3_FRAME_DATA;
+use sing_quic::{H3_ERR_NO_ERROR, wrap_quic_io_error, wrap_quic_read_poll};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 #[derive(Clone)]
@@ -238,7 +239,9 @@ impl AsyncRead for H3BiStream {
                 let mut skip = [0u8; 512];
                 let want = self.rem_skip.min(skip.len());
                 let mut rbuf = ReadBuf::new(&mut skip[..want]);
-                ready!(Pin::new(&mut self.recv).poll_read(cx, &mut rbuf))?;
+                ready!(wrap_quic_read_poll(Pin::new(&mut self.recv).poll_read(
+                    cx, &mut rbuf
+                )))?;
                 let got = rbuf.filled().len();
                 if got == 0 {
                     return Poll::Ready(Err(io::Error::new(
@@ -254,7 +257,9 @@ impl AsyncRead for H3BiStream {
                 let mut scratch = [0u8; 8192];
                 let want = buf.remaining().min(self.rem_data).min(scratch.len());
                 let mut rbuf = ReadBuf::new(&mut scratch[..want]);
-                ready!(Pin::new(&mut self.recv).poll_read(cx, &mut rbuf))?;
+                ready!(wrap_quic_read_poll(Pin::new(&mut self.recv).poll_read(
+                    cx, &mut rbuf
+                )))?;
                 let got = rbuf.filled().len();
                 if got == 0 {
                     return Poll::Ready(Err(io::Error::new(
@@ -287,7 +292,9 @@ impl AsyncRead for H3BiStream {
 
                 let mut one = [0u8; 1];
                 let mut rbuf = ReadBuf::new(&mut one);
-                ready!(Pin::new(&mut self.recv).poll_read(cx, &mut rbuf))?;
+                ready!(wrap_quic_read_poll(Pin::new(&mut self.recv).poll_read(
+                    cx, &mut rbuf
+                )))?;
                 if rbuf.filled().is_empty() {
                     if self.hdr_len == 0 {
                         return Poll::Ready(Ok(()));
@@ -327,11 +334,10 @@ impl AsyncWrite for H3BiStream {
 
         while !self.write_pending.is_empty() {
             let pending_copy = self.write_pending.clone();
-            let written = ready!(AsyncWrite::poll_write(
-                Pin::new(&mut self.send),
-                cx,
-                &pending_copy
-            ))?;
+            let written = ready!(
+                AsyncWrite::poll_write(Pin::new(&mut self.send), cx, &pending_copy)
+                    .map_err(wrap_quic_io_error)
+            )?;
             if written == 0 {
                 return Poll::Ready(Err(io::Error::new(
                     io::ErrorKind::WriteZero,
@@ -345,11 +351,12 @@ impl AsyncWrite for H3BiStream {
     }
 
     fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        AsyncWrite::poll_flush(Pin::new(&mut self.send), cx)
+        AsyncWrite::poll_flush(Pin::new(&mut self.send), cx).map_err(wrap_quic_io_error)
     }
 
     fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        let res = AsyncWrite::poll_shutdown(Pin::new(&mut self.send), cx);
+        let res =
+            AsyncWrite::poll_shutdown(Pin::new(&mut self.send), cx).map_err(wrap_quic_io_error);
         if res.is_ready()
             && let Some(ref hook) = self.close_hook
         {
@@ -372,7 +379,9 @@ impl AsyncStream for H3BiStream {
 impl Drop for H3BiStream {
     fn drop(&mut self) {
         let _ = self.send.finish();
-        let _ = self.recv.stop(quinn::VarInt::from_u32(0x100));
+        let _ = self
+            .recv
+            .stop(quinn::VarInt::from_u64(H3_ERR_NO_ERROR).unwrap());
         if let Some(ref hook) = self.close_hook {
             hook.fire();
         }

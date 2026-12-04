@@ -8,6 +8,7 @@ use sing_quic::h3_lite::{
     H3_FRAME_HEADERS, open_h3_control_stream, qpack_decode_field_section,
     qpack_encode_field_section, spawn_h3_uni_drain,
 };
+use sing_quic::{is_benign_connection_close, wrap_quic_connection_error};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::Mutex as AsyncMutex;
 
@@ -72,7 +73,7 @@ impl H3ClientSession {
             .conn
             .open_bi()
             .await
-            .map_err(|e| TrustTunnelError::Io(io::Error::new(io::ErrorKind::ConnectionAborted, e)))?;
+            .map_err(|e| TrustTunnelError::Io(wrap_quic_connection_error(e)))?;
 
         let mut fields = vec![
             (":method".to_string(), "CONNECT".to_string()),
@@ -149,9 +150,8 @@ pub async fn accept_h3_connect(
 ) -> io::Result<Option<H3IncomingConnect>> {
     let (send, mut recv) = match conn.accept_bi().await {
         Ok(pair) => pair,
-        Err(quinn::ConnectionError::ApplicationClosed(_))
-        | Err(quinn::ConnectionError::LocallyClosed) => return Ok(None),
-        Err(e) => return Err(io::Error::new(io::ErrorKind::ConnectionAborted, e)),
+        Err(e) if is_benign_connection_close(&e) => return Ok(None),
+        Err(e) => return Err(wrap_quic_connection_error(e)),
     };
 
     loop {
