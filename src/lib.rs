@@ -299,6 +299,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_h3_quic_trusttunnel_tcp_and_udp_e2e() {
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
         let cert_der = rustls::pki_types::CertificateDer::from(cert.cert.der().to_vec());
