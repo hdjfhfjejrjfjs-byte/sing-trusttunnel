@@ -279,7 +279,7 @@ func (s *Service) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 }
 
 func (s *Service) verify(request *http.Request) (username string, loaded bool) {
-	username, password, loaded := request.BasicAuth()
+	username, password, loaded := proxyBasicAuth(request)
 	if !loaded {
 		return "", false
 	}

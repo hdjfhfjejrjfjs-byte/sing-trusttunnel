@@ -186,7 +186,7 @@ func (c *Client) buildRequest(host, userAgent string, body io.ReadCloser) *http.
 		Body:   body,
 		Host:   host,
 	}
-	request.SetBasicAuth(c.auth.Username, c.auth.Password)
+	setProxyAuthorization(request, c.auth.Username, c.auth.Password)
 	return request
 }
 
