@@ -78,7 +78,7 @@ impl H3ClientSession {
         let mut fields = vec![
             (":method".to_string(), "CONNECT".to_string()),
             (":authority".to_string(), authority.to_string()),
-            ("authorization".to_string(), basic_auth.to_string()),
+            ("proxy-authorization".to_string(), basic_auth.to_string()),
         ];
         if !user_agent.is_empty() {
             fields.push(("user-agent".to_string(), user_agent.to_string()));

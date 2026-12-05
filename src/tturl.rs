@@ -265,10 +265,12 @@ impl TrustTunnelUrl {
         Ok(format!("{SCHEMA}://?{}", URL_SAFE_NO_PAD.encode(&out)))
     }
 
+    /// Emit `VERSION_2` only when required static v1 fields are omitted (`37a0f79`).
     fn lowest_version(&self) -> u8 {
-        if !self.subscription_url.is_empty()
-            || !self.client_random_auth_key.is_empty()
-            || self.tls_profile.is_some()
+        if self.hostname.is_empty()
+            || self.addresses.is_empty()
+            || self.username.is_empty()
+            || self.password.is_empty()
         {
             VERSION_2
         } else {

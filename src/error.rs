@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use thiserror::Error;
 
-pub const VERSION: &str = "v0.4.0-beta.1";
+pub const VERSION: &str = "v0.4.0-beta.2";
 pub const UDP_MAGIC_ADDRESS: &str = "_udp2";
 pub const ICMP_MAGIC_ADDRESS: &str = "_icmp";
 pub const HEALTH_CHECK_MAGIC_ADDRESS: &str = "_check";

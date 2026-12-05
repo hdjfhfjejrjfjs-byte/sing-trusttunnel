@@ -189,10 +189,12 @@ impl Service {
                         .map(|s| s.to_string())
                 })
                 .unwrap_or_default();
+            // Prefer `Proxy-Authorization` per TrustTunnel PROTOCOL.md 9.1 (`0df3828`),
+            // falling back to `Authorization` for v0.4.0-beta.1 clients.
             let auth_hdr = req
                 .headers()
-                .get(http::header::AUTHORIZATION)
-                .or_else(|| req.headers().get(http::header::PROXY_AUTHORIZATION))
+                .get(http::header::PROXY_AUTHORIZATION)
+                .or_else(|| req.headers().get(http::header::AUTHORIZATION))
                 .and_then(|v| v.to_str().ok())
                 .map(|s| s.to_string());
 
@@ -275,8 +277,8 @@ impl Service {
             };
 
             let auth_hdr = inc
-                .header("authorization")
-                .or_else(|| inc.header("proxy-authorization"))
+                .header("proxy-authorization")
+                .or_else(|| inc.header("authorization"))
                 .map(|s| s.to_string());
             let Some(username) = self.verify_basic_auth(auth_hdr.as_deref()) else {
                 let _ = inc.respond_status_and_close(403).await;

@@ -378,7 +378,7 @@ impl Client {
         let mut builder = http::Request::builder()
             .method(http::Method::CONNECT)
             .uri(authority)
-            .header("authorization", &self.inner.basic_auth);
+            .header("proxy-authorization", &self.inner.basic_auth);
         if !user_agent.is_empty() {
             builder = builder.header("user-agent", user_agent);
         }
